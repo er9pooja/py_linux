@@ -1,0 +1,30 @@
+# Same sandbox image, built with NO downloads: Python libraries are copied from the VM's
+# ~/labs/.venv and the embedding model from the VM's Hugging Face cache.
+# Used by build_sandbox_image.sh (default mode). Only the base image python:3.12-slim must exist.
+FROM python:3.12-slim
+
+ENV HF_HOME=/opt/agent/hf_cache
+
+# ps/pkill for state snapshots (Module 15) - small, from Debian (not PyPI)
+RUN apt-get update && apt-get install -y --no-install-recommends procps && rm -rf /var/lib/apt/lists/*
+
+# Libraries from the VM's lab environment (same Python 3.12, same CPU type)
+COPY site-packages/ /usr/local/lib/python3.12/site-packages/
+
+RUN useradd --create-home --uid 10001 sandbox && \
+    mkdir -p /sandbox && chown sandbox:sandbox /sandbox
+
+WORKDIR /opt/agent
+COPY tool_runner.py .
+COPY hf_cache /opt/agent/hf_cache
+
+# Build the FAISS index from the copied model, offline
+RUN HF_HUB_OFFLINE=1 TRANSFORMERS_OFFLINE=1 python3 tool_runner.py --build-index && chmod -R a+rX /opt/agent
+
+ENV HF_HUB_OFFLINE=1 \
+    TRANSFORMERS_OFFLINE=1 \
+    HOME=/sandbox \
+    XDG_CACHE_HOME=/tmp/cache
+USER sandbox
+WORKDIR /sandbox
+CMD ["sleep", "infinity"]

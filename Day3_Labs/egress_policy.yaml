@@ -1,0 +1,26 @@
+# Module 14: allow the sandbox to reach ONE target only.
+version: 1
+
+filesystem_policy:                       # static: locked when the sandbox is created
+  include_workdir: true
+  read_only: [/usr, /lib, /proc, /dev/urandom, /etc, /var/log, /opt/agent]
+  read_write: [/sandbox, /tmp, /dev/null]
+landlock:
+  compatibility: best_effort
+process:
+  run_as_user: sandbox
+  run_as_group: sandbox
+
+network_policies:                        # dynamic: can be changed on a running sandbox
+  python_package_index:
+    name: pypi-only                      # shown in the logs
+    endpoints:
+      - host: pypi.org                   # exact host: no wildcards, no other domains
+        port: 443                        # HTTPS only
+        enforcement: enforce             # block anything that does not match
+        # Optional L7 rule (inspect HTTP and allow only GET/HEAD/OPTIONS):
+        # protocol: rest
+        # access: read-only
+    binaries:
+      - path: /usr/local/bin/python3*    # only Python may use this connection
+# Anything not listed above (other hosts, other ports, other programs) is denied.

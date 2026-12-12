@@ -1,0 +1,12 @@
+# OpenShell sandbox policy (used by Modules 11 and 12)
+version: 1
+filesystem_policy:                 # paths not listed here are not accessible
+  include_workdir: true
+  read_only: [/usr, /lib, /proc, /dev/urandom, /etc, /var/log, /opt/agent]
+  read_write: [/sandbox, /tmp, /dev/null]
+landlock:
+  compatibility: best_effort
+process:                           # never root
+  run_as_user: sandbox
+  run_as_group: sandbox
+# no network_policies section -> all outbound network traffic is denied
